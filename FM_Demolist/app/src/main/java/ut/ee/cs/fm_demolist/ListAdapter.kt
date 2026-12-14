@@ -3,68 +3,43 @@ package ut.ee.cs.fm_demolist
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.BaseAdapter
-import android.widget.Toast
-import androidx.core.content.ContextCompat
-import androidx.core.content.ContextCompat.startActivity
-import kotlinx.android.synthetic.main.contact_data.*
-import kotlinx.android.synthetic.main.contact_data.view.*
-import java.text.FieldPosition
+import android.widget.Button
+import ut.ee.cs.fm_demolist.databinding.ContactDataBinding
 
-class ListAdapter(val context: Context,val list: ArrayList<Contact>):BaseAdapter() {
-    override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
+class ListAdapter(private val context: Context, private val items: ArrayList<Contact>) : BaseAdapter() {
+    fun replaceItems(newItems: ArrayList<Contact>) {
+        items.clear()
+        items.addAll(newItems)
+        notifyDataSetChanged()
+    }
 
-            val view:View =LayoutInflater.from(context).inflate(R.layout.contact_data,parent,false)
-        view.contact_name.text=list[position].name
-        view.contact_phone_number.text=list[position].phoneNumber
-        view.contact_email.text=list[position].email
-        view.contact_photo.setImageBitmap(list[position].photo)
+    override fun getCount() = items.size
+    override fun getItem(position: Int) = items[position]
+    override fun getItemId(position: Int) = position.toLong()
 
-
-
-        var email_fur_sent= view.contact_email.text
-        view.my_button.setOnClickListener {
-
-
-
-
-            val intent = Intent(view.context, Write::class.java)
-            intent.putExtra("key", "$email_fur_sent")
-
-            startActivity(view.context,intent,null);
-
+    override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+        val binding = if (convertView == null) {
+            ContactDataBinding.inflate(LayoutInflater.from(context), parent, false)
+        } else {
+            ContactDataBinding.bind(convertView)
         }
-        view.CALL.setOnClickListener(){
-            var phoneNumber =list[position].phoneNumber
-            val intent = Intent(Intent.ACTION_DIAL).apply {
+        val contact = getItem(position)
+        binding.contactName.text = contact.name
+        binding.contactPhoneNumber.text = contact.phoneNumber
+        binding.contactEmail.text = contact.email
+        binding.contactPhoto.setImageBitmap(contact.photo)
 
-                data = Uri.parse("tel:$phoneNumber")
-            }
-
-
-            startActivity(view.context,intent,null);
-
-
-
+        binding.myButton.setOnClickListener {
+            context.startActivity(Intent(context, Write::class.java).putExtra("key", contact.email))
         }
-
-        return  view
-            }
-
-    override fun getItem(position: Int): Any {
-       return list[position]
+        binding.root.findViewById<Button>(R.id.CALL).setOnClickListener {
+            val phone = contact.phoneNumber.lineSequence().firstOrNull().orEmpty().trim()
+            if (phone.isNotEmpty()) context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone")))
+        }
+        return binding.root
     }
-
-    override fun getItemId(position: Int): Long {
-      return  position.toLong()
-    }
-
-    override fun getCount(): Int {
-        return list.size
-    }
-
 }
