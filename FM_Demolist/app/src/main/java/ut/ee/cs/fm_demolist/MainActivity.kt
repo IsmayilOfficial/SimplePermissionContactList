@@ -1,236 +1,130 @@
 package ut.ee.cs.fm_demolist
 
 import android.Manifest
-import androidx.appcompat.app.AppCompatActivity
-
-
 import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.net.Uri
-
 import android.os.Bundle
 import android.provider.ContactsContract
 import android.widget.SearchView
 import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
-import kotlinx.android.synthetic.main.activity_main.*
-import java.io.BufferedInputStream
-
+import androidx.core.content.ContextCompat
+import ut.ee.cs.fm_demolist.databinding.ActivityMainBinding
 
 class MainActivity : AppCompatActivity() {
+    private lateinit var binding: ActivityMainBinding
+    private lateinit var adapter: ListAdapter
+    private val contacts = mutableListOf<Contact>()
 
-    val REQUEST_PERMISSION = 1
-    lateinit var searchText:String
-    lateinit var  adapter :ListAdapter
+    companion object {
+        private const val REQUEST_READ_CONTACTS = 100
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
+        binding = ActivityMainBinding.inflate(layoutInflater)
+        setContentView(binding.root)
 
-        fun searcIn(search: SearchView) {
-            search.setOnQueryTextListener(object : SearchView.OnQueryTextListener {
-                override fun onQueryTextSubmit(textSearch: String?): Boolean {
-                    searchText=textSearch!!
-                                      return false
-                }
+        adapter = ListAdapter(this, arrayListOf())
+        binding.contactList.adapter = adapter
 
-                override fun onQueryTextChange(newtextSearch: String): Boolean {
-                    searchText=newtextSearch
+        binding.searchView.setOnQueryTextListener(object : SearchView.OnQueryTextListener {
+            override fun onQueryTextSubmit(query: String?): Boolean = false
+            override fun onQueryTextChange(newText: String?): Boolean {
+                filterContacts(newText.orEmpty())
+                return true
+            }
+        })
 
-                    if(searchText.length>0){
-                        filered()
-
-                    }
-
-
-                    if(searchText.length==0){
-
-
-
-                         serched()
-                        if(searchText.length==0){
-
-
-
-                           getContacts()
-
-
-                        }
-
-
-                    }
-                    else{
-
-
-                      Toast.makeText(this@MainActivity,"Not Found",Toast.LENGTH_LONG).show()
-
-
-
-                    }
-                    return true
-                }
-
-
-
-            })
-
-
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CONTACTS) ==
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            loadContacts()
+        } else {
+            ActivityCompat.requestPermissions(
+                this, arrayOf(Manifest.permission.READ_CONTACTS), REQUEST_READ_CONTACTS
+            )
         }
-
-
-
-        if(ActivityCompat.checkSelfPermission(this, Manifest.permission.READ_CONTACTS)!=PackageManager.PERMISSION_GRANTED){
-            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.READ_CONTACTS),REQUEST_PERMISSION)
-        }
-        else{
-            getContacts()
-        }
-
-        searcIn(searchView)
     }
 
+    private fun loadContacts() {
+        contacts.clear()
+        contacts.addAll(readContacts())
+        filterContacts(binding.searchView.query?.toString().orEmpty())
+    }
+
+    private fun filterContacts(query: String) {
+        val q = query.trim()
+        val filtered = if (q.isEmpty()) contacts else contacts.filter {
+            it.name.contains(q, true) || it.phoneNumber.contains(q, true) || it.email.contains(q, true)
+        }
+        adapter.replaceItems(ArrayList(filtered))
+    }
+
+    private fun readContacts(): List<Contact> {
+        val result = mutableListOf<Contact>()
+        val cursor = contentResolver.query(
+            ContactsContract.Contacts.CONTENT_URI,
+            arrayOf(
+                ContactsContract.Contacts._ID,
+                ContactsContract.Contacts.DISPLAY_NAME
+            ),
+            null, null,
+            "${ContactsContract.Contacts.DISPLAY_NAME} COLLATE LOCALIZED ASC"
+        ) ?: return result
+
+        cursor.use { c ->
+            val idColumn = c.getColumnIndexOrThrow(ContactsContract.Contacts._ID)
+            val nameColumn = c.getColumnIndexOrThrow(ContactsContract.Contacts.DISPLAY_NAME)
+            while (c.moveToNext()) {
+                val id = c.getString(idColumn)
+                val name = c.getString(nameColumn).orEmpty()
+                val phone = queryValues(
+                    ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                    ContactsContract.CommonDataKinds.Phone.NUMBER,
+                    ContactsContract.CommonDataKinds.Phone.CONTACT_ID, id
+                )
+                val email = queryValues(
+                    ContactsContract.CommonDataKinds.Email.CONTENT_URI,
+                    ContactsContract.CommonDataKinds.Email.ADDRESS,
+                    ContactsContract.CommonDataKinds.Email.CONTACT_ID, id
+                )
+                val photoUri = Uri.withAppendedPath(ContactsContract.Contacts.CONTENT_URI, id)
+                val photo = ContactsContract.Contacts.openContactPhotoInputStream(
+                    contentResolver, photoUri
+                )?.use { stream ->
+                    val bytes = stream.readBytes()
+                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                }
+                result.add(Contact(name, phone, email, photo))
+            }
+        }
+        return result
+    }
+
+    private fun queryValues(uri: Uri, valueColumn: String, idColumn: String, id: String): String {
+        val values = mutableListOf<String>()
+        val cursor = contentResolver.query(uri, arrayOf(valueColumn), "$idColumn = ?", arrayOf(id), null)
+            ?: return ""
+        cursor.use {
+            val index = it.getColumnIndexOrThrow(valueColumn)
+            while (it.moveToNext()) it.getString(index)?.takeIf(String::isNotBlank)?.let(values::add)
+        }
+        return values.distinct().joinToString("\n")
+    }
 
     override fun onRequestPermissionsResult(
-        requestCode: Int,
-        permissions: Array<out String>,
-        grantResults: IntArray
+        requestCode: Int, permissions: Array<out String>, grantResults: IntArray
     ) {
-        if (requestCode==REQUEST_PERMISSION)getContacts()
-    }
-    public fun getContacts(){
-        adapter =ListAdapter(this,getContactsData())
-        contact_list.adapter = adapter
-    }
-fun serched(){
-
-    var zero=  ArrayList<Contact>()
-    adapter =ListAdapter(this@MainActivity,zero )
-    contact_list.adapter = adapter
-    adapter.notifyDataSetChanged()
-}
-    fun filered(){
-
-
-        adapter =ListAdapter(this@MainActivity,getContactsDataFiltered() )
-        contact_list.adapter = adapter
-        adapter.notifyDataSetChanged()
-    }
-
-
-    private fun getContactsData(): ArrayList<Contact> {
-        val contactList=ArrayList<Contact>()
-        val contactsCursor=contentResolver.query(ContactsContract.Contacts.CONTENT_URI,null,null,null,null)
-        if ((contactsCursor?.count ?:0)>0){
-            while (contactsCursor !=null && contactsCursor.moveToNext()){
-                val rowID=contactsCursor.getString(contactsCursor.getColumnIndex(ContactsContract.Contacts._ID))
-                val name=contactsCursor.getString(contactsCursor.getColumnIndex(ContactsContract.Contacts.DISPLAY_NAME))
-                var phoneNumber=""
-                if (contactsCursor.getInt(contactsCursor.getColumnIndex(ContactsContract.Contacts.HAS_PHONE_NUMBER))>0){
-                    val phoneNumberCursor=contentResolver.query(
-                        ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
-                        null,
-                        ContactsContract.CommonDataKinds.Phone.CONTACT_ID+"=?",
-                        arrayOf<String>(rowID),
-                        null
-
-                    )
-                    while (phoneNumberCursor!!.moveToNext()){
-                        phoneNumber +=phoneNumberCursor.getString(
-                            phoneNumberCursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.NUMBER)
-                        )+"\n"
-                    }
-                    phoneNumberCursor.close()
-                }
-                var email =""
-                val emailCursor=contentResolver.query(
-                    ContactsContract.CommonDataKinds.Email.CONTENT_URI,
-                    null,
-                    ContactsContract.CommonDataKinds.Email.CONTACT_ID+"=?",
-                    arrayOf<String>(rowID),
-                    null
-
-                )
-                while (emailCursor!!.moveToNext()){
-                    email+=emailCursor.getString(
-                        emailCursor.getColumnIndex(ContactsContract.CommonDataKinds.Email.DATA)
-
-                    )+"\n"
-                }
-                emailCursor.close()
-                val contactPhotoUri = Uri.withAppendedPath(ContactsContract.Contacts.CONTENT_URI,rowID)
-                val photoStream = ContactsContract.Contacts.openContactPhotoInputStream(contentResolver,contactPhotoUri)
-                val buffer  = BufferedInputStream(photoStream)
-                val contactPhoto = BitmapFactory.decodeStream(buffer)
-
-
-                contactList.add(Contact(name,phoneNumber,email,contactPhoto))
-
-
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQUEST_READ_CONTACTS) {
+            if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
+                loadContacts()
+            } else {
+                Toast.makeText(this, "Contacts permission is required to display contacts.", Toast.LENGTH_LONG).show()
             }
-
-
         }
-        contactsCursor!!.close()
-
-        return contactList
-
-    }
-    private fun getContactsDataFiltered(): ArrayList<Contact> {
-        val contactList=ArrayList<Contact>()
-        val contactsCursor=contentResolver.query(ContactsContract.Contacts.CONTENT_URI,null,null,null,null)
-        if ((contactsCursor?.count ?:0)>0){
-            while (contactsCursor !=null && contactsCursor.moveToNext()){
-                val rowID=contactsCursor.getString(contactsCursor.getColumnIndex(ContactsContract.Contacts._ID))
-                val name=contactsCursor.getString(contactsCursor.getColumnIndex(ContactsContract.Contacts.DISPLAY_NAME))
-                var phoneNumber=""
-                if (contactsCursor.getInt(contactsCursor.getColumnIndex(ContactsContract.Contacts.HAS_PHONE_NUMBER))>0){
-                    val phoneNumberCursor=contentResolver.query(
-                        ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
-                        null,
-                        ContactsContract.CommonDataKinds.Phone.CONTACT_ID+"=?",
-                        arrayOf<String>(rowID),
-                        null
-
-                    )
-                    while (phoneNumberCursor!!.moveToNext()){
-                        phoneNumber +=phoneNumberCursor.getString(
-                            phoneNumberCursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.NUMBER)
-                        )+"\n"
-                    }
-                    phoneNumberCursor.close()
-                }
-                var email =""
-                val emailCursor=contentResolver.query(
-                    ContactsContract.CommonDataKinds.Email.CONTENT_URI,
-                    null,
-                    ContactsContract.CommonDataKinds.Email.CONTACT_ID+"=?",
-                    arrayOf<String>(rowID),
-                    null
-
-                )
-                while (emailCursor!!.moveToNext()){
-                    email+=emailCursor.getString(
-                        emailCursor.getColumnIndex(ContactsContract.CommonDataKinds.Email.DATA)
-
-                    )+"\n"
-                }
-                emailCursor.close()
-                val contactPhotoUri = Uri.withAppendedPath(ContactsContract.Contacts.CONTENT_URI,rowID)
-                val photoStream = ContactsContract.Contacts.openContactPhotoInputStream(contentResolver,contactPhotoUri)
-                val buffer  = BufferedInputStream(photoStream)
-                val contactPhoto = BitmapFactory.decodeStream(buffer)
-
-         if (searchText==name)     contactList.add(Contact(name,phoneNumber,email,contactPhoto))
-
-
-            }
-
-
-        }
-        contactsCursor!!.close()
-
-        return contactList
-
     }
 }
-
