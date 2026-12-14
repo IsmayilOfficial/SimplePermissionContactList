@@ -11,11 +11,12 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.recyclerview.widget.LinearLayoutManager
 import ut.ee.cs.fm_demolist.databinding.ActivityMainBinding
 
 class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
-    private lateinit var adapter: ListAdapter
+    private lateinit var adapter: ContactAdapter
     private val contacts = mutableListOf<Contact>()
 
     companion object {
@@ -27,8 +28,10 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        adapter = ListAdapter(this, arrayListOf())
+        adapter = ContactAdapter(this)
+        binding.contactList.layoutManager = LinearLayoutManager(this)
         binding.contactList.adapter = adapter
+        binding.contactList.setHasFixedSize(true)
 
         binding.searchView.setOnQueryTextListener(object : SearchView.OnQueryTextListener {
             override fun onQueryTextSubmit(query: String?): Boolean = false
@@ -57,20 +60,19 @@ class MainActivity : AppCompatActivity() {
 
     private fun filterContacts(query: String) {
         val q = query.trim()
-        val filtered = if (q.isEmpty()) contacts else contacts.filter {
-            it.name.contains(q, true) || it.phoneNumber.contains(q, true) || it.email.contains(q, true)
+        val filtered = if (q.isEmpty()) contacts.toList() else contacts.filter {
+            it.name.contains(q, true) ||
+                it.phoneNumber.contains(q, true) ||
+                it.email.contains(q, true)
         }
-        adapter.replaceItems(ArrayList(filtered))
+        adapter.submitList(filtered)
     }
 
     private fun readContacts(): List<Contact> {
         val result = mutableListOf<Contact>()
         val cursor = contentResolver.query(
             ContactsContract.Contacts.CONTENT_URI,
-            arrayOf(
-                ContactsContract.Contacts._ID,
-                ContactsContract.Contacts.DISPLAY_NAME
-            ),
+            arrayOf(ContactsContract.Contacts._ID, ContactsContract.Contacts.DISPLAY_NAME),
             null, null,
             "${ContactsContract.Contacts.DISPLAY_NAME} COLLATE LOCALIZED ASC"
         ) ?: return result
@@ -110,7 +112,9 @@ class MainActivity : AppCompatActivity() {
             ?: return ""
         cursor.use {
             val index = it.getColumnIndexOrThrow(valueColumn)
-            while (it.moveToNext()) it.getString(index)?.takeIf(String::isNotBlank)?.let(values::add)
+            while (it.moveToNext()) {
+                it.getString(index)?.takeIf(String::isNotBlank)?.let(values::add)
+            }
         }
         return values.distinct().joinToString("\n")
     }
