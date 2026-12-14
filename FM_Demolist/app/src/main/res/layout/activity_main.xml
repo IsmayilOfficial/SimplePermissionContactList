@@ -1,50 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="#F5F7FB"
-    android:paddingStart="16dp"
-    android:paddingEnd="16dp"
-    tools:context=".MainActivity">
-
-    <TextView
-        android:id="@+id/title"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="20dp"
-        android:text="Contacts"
-        android:textColor="#172033"
-        android:textSize="28sp"
-        android:textStyle="bold"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
-
-    <SearchView
-        android:id="@+id/searchView"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:background="@drawable/search_background"
-        android:iconifiedByDefault="false"
-        android:queryHint="Search name, phone or email"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/title" />
-
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/contact_list"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:layout_marginTop="12dp"
-        android:clipToPadding="false"
-        android:paddingBottom="16dp"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/searchView"
-        tools:listitem="@layout/contact_data" />
-
+ xmlns:app="http://schemas.android.com/apk/res-auto" xmlns:tools="http://schemas.android.com/tools"
+ android:layout_width="match_parent" android:layout_height="match_parent"
+ android:background="@drawable/glass_canvas" android:paddingStart="18dp" android:paddingEnd="18dp"
+ tools:context=".MainActivity">
+ <TextView android:id="@+id/title" android:layout_width="0dp" android:layout_height="wrap_content"
+  android:layout_marginTop="28dp" android:text="Your people" android:textColor="@color/glass_text_primary"
+  android:textSize="30sp" android:textStyle="bold"
+  app:layout_constraintEnd_toEndOf="parent" app:layout_constraintStart_toStartOf="parent"
+  app:layout_constraintTop_toTopOf="parent"/>
+ <TextView android:id="@+id/subtitle" android:layout_width="0dp" android:layout_height="wrap_content"
+  android:layout_marginTop="4dp" android:text="All your connections, in one place"
+  android:textColor="@color/glass_text_secondary" android:textSize="14sp"
+  app:layout_constraintEnd_toEndOf="parent" app:layout_constraintStart_toStartOf="parent"
+  app:layout_constraintTop_toBottomOf="@id/title"/>
+ <SearchView android:id="@+id/searchView" android:layout_width="0dp" android:layout_height="52dp"
+  android:layout_marginTop="22dp" android:background="@drawable/search_background"
+  android:iconifiedByDefault="false" android:queryHint="Search name, phone or email"
+  app:layout_constraintEnd_toEndOf="parent" app:layout_constraintStart_toStartOf="parent"
+  app:layout_constraintTop_toBottomOf="@id/subtitle"/>
+ <androidx.recyclerview.widget.RecyclerView android:id="@+id/contact_list"
+  android:layout_width="0dp" android:layout_height="0dp" android:layout_marginTop="16dp"
+  android:clipToPadding="false" android:paddingBottom="20dp"
+  app:layout_constraintBottom_toBottomOf="parent" app:layout_constraintEnd_toEndOf="parent"
+  app:layout_constraintStart_toStartOf="parent" app:layout_constraintTop_toBottomOf="@id/searchView"
+  tools:listitem="@layout/contact_data"/>
 </androidx.constraintlayout.widget.ConstraintLayout>
