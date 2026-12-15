@@ -1,11 +1,5 @@
 package ut.ee.cs.fm_demolist.ui
 
-import ut.ee.cs.fm_demolist.ContactAdapter
-import ut.ee.cs.fm_demolist.Contact
-import ut.ee.cs.fm_demolist.R
-import ut.ee.cs.fm_demolist.Write
-import ut.ee.cs.fm_demolist.databinding.ContactDataBinding
-
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -14,7 +8,10 @@ import android.view.ViewGroup
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
+import ut.ee.cs.fm_demolist.R
+import ut.ee.cs.fm_demolist.Write
 import ut.ee.cs.fm_demolist.databinding.ContactDataBinding
+import ut.ee.cs.fm_demolist.domain.Contact
 
 class ContactAdapter(
     private val context: Context,
@@ -29,7 +26,7 @@ class ContactAdapter(
     }
 
     fun refreshFavouriteStates() {
-        notifyItemRangeChanged(0, itemCount)
+        if (itemCount > 0) notifyItemRangeChanged(0, itemCount, FAVOURITE_STATE_PAYLOAD)
     }
 
     override fun onBindViewHolder(holder: ContactViewHolder, position: Int) {
@@ -39,22 +36,12 @@ class ContactAdapter(
     inner class ContactViewHolder(
         private val binding: ContactDataBinding
     ) : RecyclerView.ViewHolder(binding.root) {
-
         fun bind(contact: Contact) {
-            binding.contactName.text = contact.name.ifBlank {
-                context.getString(R.string.unnamed_contact)
-            }
-            binding.contactPhoneNumber.text = contact.phoneNumber.ifBlank {
-                context.getString(R.string.no_phone_number)
-            }
-            binding.contactEmail.text = contact.email.ifBlank {
-                context.getString(R.string.no_email_address)
-            }
-            if (contact.photo != null) {
-                binding.contactPhoto.setImageBitmap(contact.photo)
-            } else {
-                binding.contactPhoto.setImageResource(android.R.drawable.ic_menu_myplaces)
-            }
+            binding.contactName.text = contact.name.ifBlank { context.getString(R.string.unnamed_contact) }
+            binding.contactPhoneNumber.text = contact.phoneNumber.ifBlank { context.getString(R.string.no_phone_number) }
+            binding.contactEmail.text = contact.email.ifBlank { context.getString(R.string.no_email_address) }
+            if (contact.photo != null) binding.contactPhoto.setImageBitmap(contact.photo)
+            else binding.contactPhoto.setImageResource(android.R.drawable.ic_menu_myplaces)
 
             val favourite = isFavourite(contact)
             binding.favouriteButton.text = context.getString(
@@ -63,14 +50,12 @@ class ContactAdapter(
             binding.favouriteButton.setOnClickListener { onFavouriteClick(contact) }
             binding.detailsButton.setOnClickListener { onDetailsClick(contact) }
 
-            val phone = contact.phoneNumber.lineSequence()
-                .map(String::trim)
-                .firstOrNull(String::isNotEmpty)
+            val phone = contact.phoneNumber.lineSequence().map(String::trim).firstOrNull(String::isNotEmpty)
             binding.callButton.isEnabled = phone != null
             binding.callButton.alpha = if (phone == null) 0.5f else 1f
             binding.callButton.setOnClickListener {
-                phone?.let {
-                    context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$it")))
+                phone?.let { number ->
+                    context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$number")))
                 }
             }
 
@@ -90,7 +75,10 @@ class ContactAdapter(
             if (oldItem.id.isNotBlank() && newItem.id.isNotBlank()) oldItem.id == newItem.id
             else oldItem == newItem
 
-        override fun areContentsTheSame(oldItem: Contact, newItem: Contact): Boolean =
-            oldItem == newItem
+        override fun areContentsTheSame(oldItem: Contact, newItem: Contact): Boolean = oldItem == newItem
+    }
+
+    private companion object {
+        const val FAVOURITE_STATE_PAYLOAD = "favourite_state"
     }
 }
