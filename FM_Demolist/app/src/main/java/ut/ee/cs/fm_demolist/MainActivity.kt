@@ -146,7 +146,7 @@ class MainActivity : AppCompatActivity() {
             val photo = ContactsContract.Contacts.openContactPhotoInputStream(
                 contentResolver,
                 photoUri
-            )?.use(BitmapFactory::decodeStream)
+            )?.use { stream -> BitmapFactory.decodeStream(stream) }
 
             Contact(
                 name = name,
