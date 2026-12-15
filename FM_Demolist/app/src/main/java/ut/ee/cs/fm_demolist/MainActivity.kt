@@ -126,6 +126,7 @@ class MainActivity : AppCompatActivity() {
                 val loadedContacts = withContext(Dispatchers.IO) { readContacts() }
                 contacts.clear()
                 contacts.addAll(loadedContacts)
+                isLoading = false
                 filterContacts(binding.searchView.query?.toString().orEmpty())
             } catch (exception: CancellationException) {
                 throw exception
