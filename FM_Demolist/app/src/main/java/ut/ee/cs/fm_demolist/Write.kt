@@ -2,63 +2,40 @@ package ut.ee.cs.fm_demolist
 
 import android.content.Intent
 import android.net.Uri
-import androidx.appcompat.app.AppCompatActivity
 import android.os.Bundle
-import android.text.Editable
 import android.widget.Toast
-import kotlinx.android.synthetic.main.activity_write.*
+import androidx.appcompat.app.AppCompatActivity
+import ut.ee.cs.fm_demolist.databinding.ActivityWriteBinding
 
 class Write : AppCompatActivity() {
+    private lateinit var binding: ActivityWriteBinding
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_write)
+        binding = ActivityWriteBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+        binding.recipientEt.setText(intent.getStringExtra("key").orEmpty())
 
-        val sss:String = intent.getStringExtra("key")
-        val fu =sss.toString()
-
-
-        recipientEt.setText("$sss")
-
-
-        sendEmailBtn.setOnClickListener {
-            //get input from EditTexts and save in variables
-            val recipient = recipientEt.text.toString().trim()
-            val subject = subjectEt.text.toString().trim()
-            val message = messageEt.text.toString().trim()
-
-            //method call for email intent with these inputs as parameters
-            sendEmail(recipient, subject, message)
+        binding.sendEmailBtn.setOnClickListener {
+            sendEmail(
+                binding.recipientEt.text.toString().trim(),
+                binding.subjectEt.text.toString().trim(),
+                binding.messageEt.text.toString().trim()
+            )
         }
-
-
     }
+
     private fun sendEmail(recipient: String, subject: String, message: String) {
-        /*ACTION_SEND action to launch an email client installed on your Android device.*/
-        val mIntent = Intent(Intent.ACTION_SEND)
-        /*To send an email you need to specify mailto: as URI using setData() method
-        and data type will be to text/plain using setType() method*/
-        mIntent.data = Uri.parse("mailto:")
-        mIntent.type = "text/plain"
-        // put recipient email in intent
-        /* recipient is put as array because you may wanna send email to multiple emails
-           so enter comma(,) separated emails, it will be stored in array*/
-        mIntent.putExtra(Intent.EXTRA_EMAIL, arrayOf(recipient))
-        //put the Subject in the intent
-        mIntent.putExtra(Intent.EXTRA_SUBJECT, subject)
-        //put the message in the intent
-        mIntent.putExtra(Intent.EXTRA_TEXT, message)
-
-
+        val emailIntent = Intent(Intent.ACTION_SENDTO).apply {
+            data = Uri.parse("mailto:")
+            putExtra(Intent.EXTRA_EMAIL, recipient.split(',', ';').map(String::trim).filter(String::isNotEmpty).toTypedArray())
+            putExtra(Intent.EXTRA_SUBJECT, subject)
+            putExtra(Intent.EXTRA_TEXT, message)
+        }
         try {
-            //start email intent
-            startActivity(Intent.createChooser(mIntent, "Choose Email Client..."))
+            startActivity(Intent.createChooser(emailIntent, "Choose Email Client"))
+        } catch (exception: Exception) {
+            Toast.makeText(this, exception.message ?: "No email application found.", Toast.LENGTH_LONG).show()
         }
-        catch (e: Exception){
-            //if any thing goes wrong for example no email client application or any exception
-            //get and show exception message
-            Toast.makeText(this, e.message, Toast.LENGTH_LONG).show()
-        }
-
     }
 }

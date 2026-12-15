@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1440" viewBox="0 0 720 1440">
+<defs><linearGradient id="bg2" x2="0" y2="1"><stop stop-color="#f7f9fd"/><stop offset="1" stop-color="#edf2fa"/></linearGradient><linearGradient id="hero"><stop stop-color="#5b7cfa"/><stop offset="1" stop-color="#7657e8"/></linearGradient></defs>
+<rect width="720" height="1440" rx="72" fill="#101827"/><rect x="22" y="22" width="676" height="1396" rx="56" fill="url(#bg2)"/><rect x="260" y="38" width="200" height="28" rx="14" fill="#101827"/>
+<path d="M78 150l-22 22 22 22" fill="none" stroke="#53617a" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><text x="125" y="180" font-family="Arial,sans-serif" font-size="30" font-weight="700" fill="#17233b">Contact details</text>
+<rect x="52" y="260" width="616" height="500" rx="36" fill="#fff"/>
+<circle cx="360" cy="410" r="104" fill="#dce7ff"/><text x="360" y="435" text-anchor="middle" font-family="Arial,sans-serif" font-size="76" font-weight="700" fill="#4263c7">AM</text>
+<text x="360" y="580" text-anchor="middle" font-family="Arial,sans-serif" font-size="48" font-weight="700" fill="#17233b">Alex Morgan</text><text x="360" y="630" text-anchor="middle" font-family="Arial,sans-serif" font-size="26" fill="#8792a5">Mobile contact</text>
+<rect x="95" y="680" width="240" height="62" rx="22" fill="url(#hero)"/><text x="215" y="720" text-anchor="middle" font-family="Arial,sans-serif" font-size="24" font-weight="700" fill="#fff">CALL</text><rect x="365" y="680" width="240" height="62" rx="22" fill="#edf0ff"/><text x="485" y="720" text-anchor="middle" font-family="Arial,sans-serif" font-size="24" font-weight="700" fill="#5b65c9">EMAIL</text>
+<text x="65" y="850" font-family="Arial,sans-serif" font-size="26" font-weight="700" fill="#53617a">INFORMATION</text>
+<rect x="52" y="890" width="616" height="130" rx="26" fill="#fff"/><circle cx="112" cy="955" r="28" fill="#edf0ff"/><text x="112" y="965" text-anchor="middle" font-family="Arial,sans-serif" font-size="26" fill="#626bd1">☎</text><text x="165" y="940" font-family="Arial,sans-serif" font-size="22" fill="#9aa4b5">PHONE</text><text x="165" y="980" font-family="Arial,sans-serif" font-size="28" fill="#17233b">+1 202 555 0148</text>
+<rect x="52" y="1040" width="616" height="130" rx="26" fill="#fff"/><circle cx="112" cy="1105" r="28" fill="#edf0ff"/><text x="112" y="1115" text-anchor="middle" font-family="Arial,sans-serif" font-size="26" fill="#626bd1">@</text><text x="165" y="1090" font-family="Arial,sans-serif" font-size="22" fill="#9aa4b5">EMAIL</text><text x="165" y="1130" font-family="Arial,sans-serif" font-size="28" fill="#17233b">alex@example.com</text>
+<rect x="255" y="1360" width="210" height="10" rx="5" fill="#101827"/>
+</svg>

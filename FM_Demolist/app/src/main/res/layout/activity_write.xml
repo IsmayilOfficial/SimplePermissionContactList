@@ -1,66 +1,113 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    tools:context=".Write">
+    android:background="@drawable/glass_canvas"
+    android:fillViewport="true"
+    android:padding="20dp">
 
-    <Button
-        android:id="@+id/sendEmailBtn"
-        style="@style/Base.Widget.AppCompat.Button.Colored"
-        android:layout_width="wrap_content"
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="end"
-        android:layout_marginTop="468dp"
-        android:text="send Email"
-        android:background="@drawable/oval"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintVertical_bias="0.0"
-        tools:ignore="MissingConstraints" />
+        android:orientation="vertical"
+        android:paddingTop="24dp"
+        android:paddingBottom="24dp">
 
-    <EditText
-        android:id="@+id/recipientEt"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:ems="10"
-        style="@style/GreenText"
-        android:inputType="textEmailAddress"
-        app:layout_constraintEnd_toEndOf="parent"
-        android:background="@drawable/edito"
-        app:layout_constraintHorizontal_bias="0.0"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Write an email"
+            android:textColor="@color/glass_text_primary"
+            android:textSize="28sp"
+            android:textStyle="bold" />
 
-    <EditText
-        android:id="@+id/messageEt"
-        android:layout_width="288dp"
-        android:layout_height="81dp"
-        android:layout_marginTop="161dp"
-        android:layout_marginBottom="336dp"
-        android:ems="10"
-        style="@style/GreenText"
-        android:gravity="start|top"
-        android:inputType="textMultiLine"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        android:background="@drawable/edito"
-        app:layout_constraintTop_toTopOf="@+id/subjectEt"
-        app:layout_constraintVertical_bias="0.0" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:layout_marginBottom="28dp"
+            android:text="A thoughtful message starts here."
+            android:textColor="@color/glass_text_secondary"
+            android:textSize="14sp" />
 
-    <EditText
-        android:id="@+id/subjectEt"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="108dp"
-        android:ems="10"
-        android:gravity="start|top"
-        style="@style/GreenText"
-        android:inputType="textMultiLine"
-        app:layout_constraintStart_toStartOf="parent"
-        android:background="@drawable/edito"
-        app:layout_constraintTop_toBottomOf="@+id/recipientEt" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:text="TO"
+            android:textColor="@color/glass_text_secondary"
+            android:textSize="12sp"
+            android:textStyle="bold" />
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+        <EditText
+            android:id="@+id/recipientEt"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:background="@drawable/input_background"
+            android:hint="name@example.com"
+            android:inputType="textEmailAddress"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:singleLine="true"
+            android:textColor="@color/glass_text_primary"
+            android:textColorHint="@color/glass_text_muted" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:layout_marginBottom="8dp"
+            android:text="SUBJECT"
+            android:textColor="@color/glass_text_secondary"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <EditText
+            android:id="@+id/subjectEt"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:background="@drawable/input_background"
+            android:hint="What is this about?"
+            android:inputType="textCapSentences"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:singleLine="true"
+            android:textColor="@color/glass_text_primary"
+            android:textColorHint="@color/glass_text_muted" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:layout_marginBottom="8dp"
+            android:text="MESSAGE"
+            android:textColor="@color/glass_text_secondary"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <EditText
+            android:id="@+id/messageEt"
+            android:layout_width="match_parent"
+            android:layout_height="180dp"
+            android:background="@drawable/input_background"
+            android:gravity="top|start"
+            android:hint="Write your message..."
+            android:inputType="textCapSentences|textMultiLine"
+            android:padding="16dp"
+            android:textColor="@color/glass_text_primary"
+            android:textColorHint="@color/glass_text_muted" />
+
+        <Button
+            android:id="@+id/sendEmailBtn"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:layout_marginTop="26dp"
+            android:background="@drawable/primary_button_background"
+            android:text="Continue to email app"
+            android:textAllCaps="false"
+            android:textColor="#FFFFFF"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+    </LinearLayout>
+</ScrollView>

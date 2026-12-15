@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="colorPrimary">#008577</color>
-    <color name="colorPrimaryDark">#00574B</color>
-    <color name="colorAccent">#D81B60</color>
+ <color name="colorPrimary">#6278D8</color><color name="colorPrimaryDark">#4659B5</color>
+ <color name="colorAccent">#8196F2</color><color name="glass_surface">#F2FFFFFF</color>
+ <color name="glass_text_primary">#202944</color><color name="glass_text_secondary">#66718D</color>
+ <color name="glass_text_muted">#8993AA</color>
 </resources>

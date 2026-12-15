@@ -1,3 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">FM_Demolist</string>
+    <string name="app_name">People</string>
+    <string name="contacts_permission_required">Allow contacts access to see the people saved on your device.</string>
+    <string name="contacts_load_failed">Could not load contacts. Please check access and try again.</string>
+    <string name="loading_contacts">Loading your contacts…</string>
+    <string name="no_contacts">No contacts to show yet.</string>
+    <string name="no_search_results">No matches. Try another name, phone number or email.</string>
+    <string name="no_phone_number">No phone number</string>
+    <string name="no_email_address">No email address</string>
+    <string name="unnamed_contact">Unnamed contact</string>
+    <string name="show_favourites">★ Favourites</string>
+    <string name="show_all_contacts">Show all</string>
+    <string name="no_favourites">No favourites yet. Star a contact to keep it here.</string>
+    <string name="add_favourite">☆ Save</string>
+    <string name="remove_favourite">★ Saved</string>
+    <string name="details">Details</string>
+    <string name="contact_details">Contact details</string>
+    <string name="phone_label">Phone: </string>
+    <string name="email_label">Email: </string>
 </resources>
