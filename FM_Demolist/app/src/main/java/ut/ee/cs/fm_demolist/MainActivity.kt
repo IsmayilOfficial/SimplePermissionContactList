@@ -14,6 +14,7 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -72,18 +73,19 @@ class MainActivity : AppCompatActivity() {
         isLoading = true
         showEmptyState(getString(R.string.loading_contacts))
         lifecycleScope.launch {
-            val result = runCatching {
-                withContext(Dispatchers.IO) { readContacts() }
-            }
-            isLoading = false
-            result.onSuccess { loadedContacts ->
+            try {
+                val loadedContacts = withContext(Dispatchers.IO) { readContacts() }
                 contacts.clear()
                 contacts.addAll(loadedContacts)
                 filterContacts(binding.searchView.query?.toString().orEmpty())
-            }.onFailure {
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
                 contacts.clear()
                 adapter.submitList(emptyList())
                 showEmptyState(getString(R.string.contacts_load_failed))
+            } finally {
+                isLoading = false
             }
         }
     }
