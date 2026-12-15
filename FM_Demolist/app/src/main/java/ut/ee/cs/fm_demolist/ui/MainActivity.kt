@@ -1,15 +1,5 @@
 package ut.ee.cs.fm_demolist.ui
 
-import ut.ee.cs.fm_demolist.ContactAdapter
-import ut.ee.cs.fm_demolist.Contact
-import ut.ee.cs.fm_demolist.R
-import ut.ee.cs.fm_demolist.Write
-import ut.ee.cs.fm_demolist.databinding.ActivityMainBinding
-import ut.ee.cs.fm_demolist.ui.ContactsViewModel
-import ut.ee.cs.fm_demolist.ui.ContactsViewModelFactory
-import ut.ee.cs.fm_demolist.ui.ContactsUiState
-import ut.ee.cs.fm_demolist.ui.ContactsMessage
-
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Bundle
@@ -19,12 +9,15 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.lifecycle.Lifecycle
 import kotlinx.coroutines.launch
+import ut.ee.cs.fm_demolist.R
+import ut.ee.cs.fm_demolist.Write
 import ut.ee.cs.fm_demolist.databinding.ActivityMainBinding
+import ut.ee.cs.fm_demolist.domain.Contact
 
 class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
@@ -58,20 +51,16 @@ class MainActivity : AppCompatActivity() {
 
         binding.searchView.setOnQueryTextListener(object : SearchView.OnQueryTextListener {
             override fun onQueryTextSubmit(query: String?): Boolean = false
-
             override fun onQueryTextChange(newText: String?): Boolean {
                 viewModel.setQuery(newText.orEmpty())
                 return true
             }
         })
-
-        binding.favouritesFilter.setOnClickListener {
-            viewModel.toggleFavouritesFilter()
-        }
+        binding.favouritesFilter.setOnClickListener { viewModel.toggleFavouritesFilter() }
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.uiState.collect(::renderState)
+                viewModel.uiState.collect { state -> renderState(state) }
             }
         }
 
@@ -79,9 +68,7 @@ class MainActivity : AppCompatActivity() {
             viewModel.loadContacts()
         } else {
             ActivityCompat.requestPermissions(
-                this,
-                arrayOf(Manifest.permission.READ_CONTACTS),
-                REQUEST_READ_CONTACTS
+                this, arrayOf(Manifest.permission.READ_CONTACTS), REQUEST_READ_CONTACTS
             )
         }
     }
@@ -93,10 +80,8 @@ class MainActivity : AppCompatActivity() {
             adapter.refreshFavouriteStates()
         }
         binding.favouritesFilter.text = getString(
-            if (state.showFavouritesOnly) R.string.show_all_contacts
-            else R.string.show_favourites
+            if (state.showFavouritesOnly) R.string.show_all_contacts else R.string.show_favourites
         )
-
         val message = when (state.message) {
             ContactsMessage.NONE -> null
             ContactsMessage.LOADING -> getString(R.string.loading_contacts)
@@ -138,7 +123,6 @@ class MainActivity : AppCompatActivity() {
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode != REQUEST_READ_CONTACTS) return
-
         if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
             viewModel.loadContacts()
         } else {
