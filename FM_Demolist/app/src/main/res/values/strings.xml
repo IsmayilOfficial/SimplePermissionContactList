@@ -1,3 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">FM_Demolist</string>
+    <string name="app_name">People</string>
+    <string name="contacts_permission_required">Allow contacts access to see the people saved on your device.</string>
+    <string name="no_contacts">No contacts to show yet.</string>
+    <string name="no_search_results">No matches. Try another name, phone number or email.</string>
+    <string name="unnamed_contact">Unnamed contact</string>
 </resources>
