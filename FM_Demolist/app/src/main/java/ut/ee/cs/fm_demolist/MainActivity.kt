@@ -12,6 +12,10 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.recyclerview.widget.LinearLayoutManager
 import ut.ee.cs.fm_demolist.databinding.ActivityMainBinding
 
@@ -19,6 +23,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private lateinit var adapter: ContactAdapter
     private val contacts = mutableListOf<Contact>()
+    private var isLoading = false
 
     companion object {
         private const val REQUEST_READ_CONTACTS = 100
@@ -64,12 +69,23 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
-        contacts.clear()
-        contacts.addAll(readContacts())
-        filterContacts(binding.searchView.query?.toString().orEmpty())
+        isLoading = true
+        showEmptyState(getString(R.string.loading_contacts))
+        lifecycleScope.launch {
+            val loadedContacts = withContext(Dispatchers.IO) { readContacts() }
+            contacts.clear()
+            contacts.addAll(loadedContacts)
+            isLoading = false
+            filterContacts(binding.searchView.query?.toString().orEmpty())
+        }
     }
 
     private fun filterContacts(query: String) {
+        if (isLoading) {
+            showEmptyState(getString(R.string.loading_contacts))
+            return
+        }
+
         val normalizedQuery = query.trim()
         val filtered = if (normalizedQuery.isEmpty()) {
             contacts.toList()
@@ -196,6 +212,7 @@ class MainActivity : AppCompatActivity() {
         if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
             loadContacts()
         } else {
+            isLoading = false
             contacts.clear()
             adapter.submitList(emptyList())
             showEmptyState(getString(R.string.contacts_permission_required))
