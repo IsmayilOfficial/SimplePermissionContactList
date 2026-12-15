@@ -7,7 +7,7 @@
  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
   android:gravity="center_vertical" android:orientation="horizontal" android:padding="16dp">
   <ImageView android:id="@+id/contact_photo" android:layout_width="58dp" android:layout_height="58dp"
-   android:background="@drawable/oval" android:contentDescription="Contact photo" android:scaleType="centerCrop"/>
+   android:background="@drawable/oval" android:contentDescription="Contact photo" android:scaleType="centerCrop" android:clipToOutline="true"/>
   <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
    android:layout_marginStart="14dp" android:layout_weight="1" android:orientation="vertical">
    <TextView android:id="@+id/contact_name" android:layout_width="match_parent" android:layout_height="wrap_content"
