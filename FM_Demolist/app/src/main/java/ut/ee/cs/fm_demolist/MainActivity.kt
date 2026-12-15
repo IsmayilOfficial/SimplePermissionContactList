@@ -20,6 +20,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private lateinit var adapter: ContactAdapter
     private lateinit var viewModel: ContactsViewModel
+    private var renderedFavouriteIds: Set<String> = emptySet()
 
     companion object {
         private const val REQUEST_READ_CONTACTS = 100
@@ -77,6 +78,10 @@ class MainActivity : AppCompatActivity() {
 
     private fun renderState(state: ContactsUiState) {
         adapter.submitList(state.visibleContacts)
+        if (renderedFavouriteIds != state.favouriteIds) {
+            renderedFavouriteIds = state.favouriteIds
+            adapter.refreshFavouriteStates()
+        }
         binding.favouritesFilter.text = getString(
             if (state.showFavouritesOnly) R.string.show_all_contacts
             else R.string.show_favourites
