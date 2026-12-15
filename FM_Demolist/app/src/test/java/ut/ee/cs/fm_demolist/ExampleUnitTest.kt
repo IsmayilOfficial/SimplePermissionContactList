@@ -1,5 +1,8 @@
 package ut.ee.cs.fm_demolist
 
+import ut.ee.cs.fm_demolist.domain.Contact
+import ut.ee.cs.fm_demolist.domain.ContactSearch
+
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
