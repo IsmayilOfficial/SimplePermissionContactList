@@ -87,15 +87,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         val normalizedQuery = query.trim()
-        val filtered = if (normalizedQuery.isEmpty()) {
-            contacts.toList()
-        } else {
-            contacts.filter { contact ->
-                contact.name.contains(normalizedQuery, ignoreCase = true) ||
-                    contact.phoneNumber.contains(normalizedQuery, ignoreCase = true) ||
-                    contact.email.contains(normalizedQuery, ignoreCase = true)
-            }
-        }
+        val filtered = ContactSearch.filter(contacts, normalizedQuery)
 
         adapter.submitList(filtered)
         if (filtered.isEmpty()) {
@@ -165,6 +157,7 @@ class MainActivity : AppCompatActivity() {
             )?.use { stream -> BitmapFactory.decodeStream(stream) }
 
             Contact(
+                id = id,
                 name = name,
                 phoneNumber = phoneNumbers[id].orEmpty().joinToString("\n"),
                 email = emailAddresses[id].orEmpty().joinToString("\n"),
