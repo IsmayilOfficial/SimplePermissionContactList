@@ -1,0 +1,5 @@
+{
+  "name": "People",
+  "description": "A clean, lightweight contact browser with permission-gated access, search across names, phones, and emails, saved favourites, and quick email composition.",
+  "requestFramePermissions": []
+}
