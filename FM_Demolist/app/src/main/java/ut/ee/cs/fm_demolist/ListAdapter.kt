@@ -22,6 +22,10 @@ class ContactAdapter(
         return ContactViewHolder(binding)
     }
 
+    fun refreshFavouriteStates() {
+        notifyItemRangeChanged(0, itemCount)
+    }
+
     override fun onBindViewHolder(holder: ContactViewHolder, position: Int) {
         holder.bind(getItem(position))
     }
