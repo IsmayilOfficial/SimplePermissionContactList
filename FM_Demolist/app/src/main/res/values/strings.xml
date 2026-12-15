@@ -2,6 +2,7 @@
 <resources>
     <string name="app_name">People</string>
     <string name="contacts_permission_required">Allow contacts access to see the people saved on your device.</string>
+    <string name="contacts_load_failed">Could not load contacts. Please check access and try again.</string>
     <string name="loading_contacts">Loading your contacts…</string>
     <string name="no_contacts">No contacts to show yet.</string>
     <string name="no_search_results">No matches. Try another name, phone number or email.</string>
