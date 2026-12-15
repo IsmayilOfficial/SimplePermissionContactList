@@ -30,7 +30,9 @@ class AndroidContactsRepository(context: Context) : ContactsRepository {
             val nameColumn = it.getColumnIndexOrThrow(ContactsContract.Contacts.DISPLAY_NAME)
             while (it.moveToNext()) {
                 val id = it.getString(idColumn) ?: continue
-                val name = it.getString(nameColumn).orEmpty().ifBlank { "Unnamed contact" }
+                val name = it.getString(nameColumn).orEmpty().ifBlank {
+                    appContext.getString(R.string.unnamed_contact)
+                }
                 contactRows += id to name
             }
         }
