@@ -9,6 +9,7 @@ import android.provider.ContactsContract
 import android.view.View
 import android.widget.SearchView
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -24,10 +25,14 @@ class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private lateinit var adapter: ContactAdapter
     private val contacts = mutableListOf<Contact>()
+    private val favourites = linkedSetOf<String>()
+    private var showFavouritesOnly = false
     private var isLoading = false
 
     companion object {
         private const val REQUEST_READ_CONTACTS = 100
+        private const val PREFS_NAME = "people_preferences"
+        private const val KEY_FAVOURITES = "favourite_contact_ids"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -35,19 +40,37 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        adapter = ContactAdapter(this)
+        favourites.addAll(
+            getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+                .getStringSet(KEY_FAVOURITES, emptySet()).orEmpty()
+        )
+
+        adapter = ContactAdapter(
+            context = this,
+            isFavourite = { it.id in favourites },
+            onFavouriteClick = ::toggleFavourite,
+            onDetailsClick = ::showContactDetails
+        )
         binding.contactList.layoutManager = LinearLayoutManager(this)
         binding.contactList.adapter = adapter
         binding.contactList.setHasFixedSize(true)
 
         binding.searchView.setOnQueryTextListener(object : SearchView.OnQueryTextListener {
             override fun onQueryTextSubmit(query: String?): Boolean = false
-
             override fun onQueryTextChange(newText: String?): Boolean {
                 filterContacts(newText.orEmpty())
                 return true
             }
         })
+
+        binding.favouritesFilter.setOnClickListener {
+            showFavouritesOnly = !showFavouritesOnly
+            binding.favouritesFilter.text = getString(
+                if (showFavouritesOnly) R.string.show_all_contacts
+                else R.string.show_favourites
+            )
+            filterContacts(binding.searchView.query?.toString().orEmpty())
+        }
 
         if (hasContactsPermission()) {
             loadContacts()
@@ -58,6 +81,32 @@ class MainActivity : AppCompatActivity() {
                 REQUEST_READ_CONTACTS
             )
         }
+    }
+
+    private fun toggleFavourite(contact: Contact) {
+        if (!favourites.add(contact.id)) favourites.remove(contact.id)
+        getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit()
+            .putStringSet(KEY_FAVOURITES, favourites.toSet())
+            .apply()
+        adapter.notifyDataSetChanged()
+        filterContacts(binding.searchView.query?.toString().orEmpty())
+    }
+
+    private fun showContactDetails(contact: Contact) {
+        val details = buildString {
+            appendLine(contact.name)
+            appendLine()
+            append(getString(R.string.phone_label))
+            appendLine(contact.phoneNumber.ifBlank { getString(R.string.no_phone_number) })
+            appendLine()
+            append(getString(R.string.email_label))
+            appendLine(contact.email.ifBlank { getString(R.string.no_email_address) })
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.contact_details)
+            .setMessage(details)
+            .setPositiveButton(android.R.string.ok, null)
+            .show()
     }
 
     private fun hasContactsPermission(): Boolean =
@@ -96,15 +145,14 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
-        val normalizedQuery = query.trim()
-        val filtered = ContactSearch.filter(contacts, normalizedQuery)
-
+        val searched = ContactSearch.filter(contacts, query.trim())
+        val filtered = if (showFavouritesOnly) searched.filter { it.id in favourites } else searched
         adapter.submitList(filtered)
         if (filtered.isEmpty()) {
-            val message = if (contacts.isEmpty()) {
-                getString(R.string.no_contacts)
-            } else {
-                getString(R.string.no_search_results)
+            val message = when {
+                contacts.isEmpty() -> getString(R.string.no_contacts)
+                showFavouritesOnly && query.isBlank() -> getString(R.string.no_favourites)
+                else -> getString(R.string.no_search_results)
             }
             showEmptyState(message)
         } else {
@@ -117,20 +165,13 @@ class MainActivity : AppCompatActivity() {
         binding.emptyState.visibility = if (message == null) View.GONE else View.VISIBLE
     }
 
-    /**
-     * Read phone numbers and email addresses in two bulk queries rather than
-     * opening two additional database cursors for every individual contact.
-     */
+    /** Read phone numbers and emails in bulk rather than querying per contact. */
     private fun readContacts(): List<Contact> {
         val contactRows = mutableListOf<Pair<String, String>>()
         val contactsCursor = contentResolver.query(
             ContactsContract.Contacts.CONTENT_URI,
-            arrayOf(
-                ContactsContract.Contacts._ID,
-                ContactsContract.Contacts.DISPLAY_NAME
-            ),
-            null,
-            null,
+            arrayOf(ContactsContract.Contacts._ID, ContactsContract.Contacts.DISPLAY_NAME),
+            null, null,
             "${ContactsContract.Contacts.DISPLAY_NAME} COLLATE LOCALIZED ASC"
         ) ?: return emptyList()
 
@@ -145,7 +186,6 @@ class MainActivity : AppCompatActivity() {
                 contactRows += id to name
             }
         }
-
         if (contactRows.isEmpty()) return emptyList()
 
         val phoneNumbers = queryContactData(
@@ -162,10 +202,8 @@ class MainActivity : AppCompatActivity() {
         return contactRows.map { (id, name) ->
             val photoUri = Uri.withAppendedPath(ContactsContract.Contacts.CONTENT_URI, id)
             val photo = ContactsContract.Contacts.openContactPhotoInputStream(
-                contentResolver,
-                photoUri
+                contentResolver, photoUri
             )?.use { stream -> BitmapFactory.decodeStream(stream) }
-
             Contact(
                 id = id,
                 name = name,
@@ -182,14 +220,8 @@ class MainActivity : AppCompatActivity() {
         valueColumn: String
     ): Map<String, List<String>> {
         val valuesByContact = linkedMapOf<String, LinkedHashSet<String>>()
-        val cursor = contentResolver.query(
-            uri,
-            arrayOf(contactIdColumn, valueColumn),
-            null,
-            null,
-            null
-        ) ?: return emptyMap()
-
+        val cursor = contentResolver.query(uri, arrayOf(contactIdColumn, valueColumn), null, null, null)
+            ?: return emptyMap()
         cursor.use {
             val idIndex = it.getColumnIndexOrThrow(contactIdColumn)
             val valueIndex = it.getColumnIndexOrThrow(valueColumn)
@@ -211,7 +243,6 @@ class MainActivity : AppCompatActivity() {
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode != REQUEST_READ_CONTACTS) return
-
         if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
             loadContacts()
         } else {
@@ -219,11 +250,7 @@ class MainActivity : AppCompatActivity() {
             contacts.clear()
             adapter.submitList(emptyList())
             showEmptyState(getString(R.string.contacts_permission_required))
-            Toast.makeText(
-                this,
-                R.string.contacts_permission_required,
-                Toast.LENGTH_LONG
-            ).show()
+            Toast.makeText(this, R.string.contacts_permission_required, Toast.LENGTH_LONG).show()
         }
     }
 }
