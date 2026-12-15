@@ -72,11 +72,19 @@ class MainActivity : AppCompatActivity() {
         isLoading = true
         showEmptyState(getString(R.string.loading_contacts))
         lifecycleScope.launch {
-            val loadedContacts = withContext(Dispatchers.IO) { readContacts() }
-            contacts.clear()
-            contacts.addAll(loadedContacts)
+            val result = runCatching {
+                withContext(Dispatchers.IO) { readContacts() }
+            }
             isLoading = false
-            filterContacts(binding.searchView.query?.toString().orEmpty())
+            result.onSuccess { loadedContacts ->
+                contacts.clear()
+                contacts.addAll(loadedContacts)
+                filterContacts(binding.searchView.query?.toString().orEmpty())
+            }.onFailure {
+                contacts.clear()
+                adapter.submitList(emptyList())
+                showEmptyState(getString(R.string.contacts_load_failed))
+            }
         }
     }
 
