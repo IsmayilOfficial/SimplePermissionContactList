@@ -1,10 +1,16 @@
-import { Contact } from '../domain/contact';
+import { Contact, ContactInput, pickAvatarColors } from '../domain/contact';
 
 export interface ContactsRepository {
   getContacts(): Promise<Contact[]>;
+  addContact(input: ContactInput): Promise<Contact>;
+  updateContact(id: string, input: ContactInput): Promise<Contact>;
+  deleteContact(id: string): Promise<void>;
+  resetSampleContacts(): Promise<Contact[]>;
 }
 
-const SAMPLE_CONTACTS: Contact[] = [
+export const CONTACTS_STORAGE_KEY = 'people_preferences.contacts_v1';
+
+export const DEFAULT_SAMPLE_CONTACTS: Contact[] = [
   {
     id: '1',
     name: 'Alex Morgan',
@@ -55,10 +61,107 @@ const SAMPLE_CONTACTS: Contact[] = [
   },
 ];
 
-export class SampleContactsRepository implements ContactsRepository {
+function generateContactId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `contact_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function normalizeInput(input: ContactInput): ContactInput {
+  return {
+    name: input.name.trim(),
+    phoneNumber: input.phoneNumber
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .join('\n'),
+    email: input.email
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .join('\n'),
+  };
+}
+
+export class LocalStorageContactsRepository implements ContactsRepository {
+  private readStoredContacts(): Contact[] {
+    try {
+      const raw = window.localStorage.getItem(CONTACTS_STORAGE_KEY);
+      if (raw === null) {
+        const seeded = DEFAULT_SAMPLE_CONTACTS.map((c) => ({ ...c }));
+        this.writeStoredContacts(seeded);
+        return seeded;
+      }
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      return parsed.filter(
+        (item): item is Contact =>
+          Boolean(item) &&
+          typeof item.id === 'string' &&
+          typeof item.name === 'string' &&
+          typeof item.phoneNumber === 'string' &&
+          typeof item.email === 'string'
+      );
+    } catch {
+      return DEFAULT_SAMPLE_CONTACTS.map((c) => ({ ...c }));
+    }
+  }
+
+  private writeStoredContacts(contacts: Contact[]): void {
+    try {
+      window.localStorage.setItem(CONTACTS_STORAGE_KEY, JSON.stringify(contacts));
+    } catch {
+      // Ignore storage quota or restricted-mode errors
+    }
+  }
+
   async getContacts(): Promise<Contact[]> {
-    return [...SAMPLE_CONTACTS].sort((a, b) =>
-      a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })
-    );
+    return this.readStoredContacts();
+  }
+
+  async addContact(input: ContactInput): Promise<Contact> {
+    const normalized = normalizeInput(input);
+    const id = generateContactId();
+    const { avatarBg, avatarFg } = pickAvatarColors(normalized.name || id);
+    const created: Contact = {
+      id,
+      name: normalized.name,
+      phoneNumber: normalized.phoneNumber,
+      email: normalized.email,
+      avatarBg,
+      avatarFg,
+    };
+    const existing = this.readStoredContacts();
+    this.writeStoredContacts([...existing, created]);
+    return created;
+  }
+
+  async updateContact(id: string, input: ContactInput): Promise<Contact> {
+    const normalized = normalizeInput(input);
+    const existing = this.readStoredContacts();
+    const target = existing.find((c) => c.id === id);
+    if (!target) {
+      throw new Error(`Contact ${id} not found`);
+    }
+    const updated: Contact = {
+      ...target,
+      name: normalized.name,
+      phoneNumber: normalized.phoneNumber,
+      email: normalized.email,
+    };
+    this.writeStoredContacts(existing.map((c) => (c.id === id ? updated : c)));
+    return updated;
+  }
+
+  async deleteContact(id: string): Promise<void> {
+    const existing = this.readStoredContacts();
+    this.writeStoredContacts(existing.filter((c) => c.id !== id));
+  }
+
+  async resetSampleContacts(): Promise<Contact[]> {
+    const seeded = DEFAULT_SAMPLE_CONTACTS.map((c) => ({ ...c }));
+    this.writeStoredContacts(seeded);
+    return seeded;
   }
 }

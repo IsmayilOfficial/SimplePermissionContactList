@@ -1,10 +1,19 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ContactsRepository, SampleContactsRepository } from '../data/contactsRepository';
+import {
+  ContactsRepository,
+  LocalStorageContactsRepository,
+} from '../data/contactsRepository';
 import {
   FavouritesRepository,
   LocalStorageFavouritesRepository,
 } from '../data/favouritesRepository';
-import { Contact, ContactSearch } from '../domain/contact';
+import {
+  Contact,
+  ContactInput,
+  ContactSearch,
+  SortOption,
+  sortContacts,
+} from '../domain/contact';
 
 export type ContactsMessage =
   | 'NONE'
@@ -23,12 +32,13 @@ export interface ContactsUiState {
   favouriteIds: Set<string>;
   query: string;
   showFavouritesOnly: boolean;
+  sortBy: SortOption;
   isLoading: boolean;
   message: ContactsMessage;
   permissionStatus: PermissionStatus;
 }
 
-const PERMISSION_STORAGE_KEY = 'people_preferences.contacts_permission_granted';
+export const PERMISSION_STORAGE_KEY = 'people_preferences.contacts_permission_granted';
 
 function readStoredPermission(): PermissionStatus {
   try {
@@ -53,11 +63,15 @@ function saveStoredPermission(granted: boolean): void {
 }
 
 export function useContactsController(
-  contactsRepository: ContactsRepository = new SampleContactsRepository(),
-  favouritesRepository: FavouritesRepository = new LocalStorageFavouritesRepository()
+  contactsRepository?: ContactsRepository,
+  favouritesRepository?: FavouritesRepository
 ) {
-  const [contactsRepo] = useState(() => contactsRepository);
-  const [favouritesRepo] = useState(() => favouritesRepository);
+  const [contactsRepo] = useState<ContactsRepository>(
+    () => contactsRepository ?? new LocalStorageContactsRepository()
+  );
+  const [favouritesRepo] = useState<FavouritesRepository>(
+    () => favouritesRepository ?? new LocalStorageFavouritesRepository()
+  );
 
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [favouriteIds, setFavouriteIds] = useState<Set<string>>(() =>
@@ -65,6 +79,7 @@ export function useContactsController(
   );
   const [query, setQuery] = useState('');
   const [showFavouritesOnly, setShowFavouritesOnly] = useState(false);
+  const [sortBy, setSortBy] = useState<SortOption>('name-asc');
   const [isLoading, setIsLoading] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [permissionStatus, setPermissionStatus] = useState<PermissionStatus>(() =>
@@ -104,6 +119,14 @@ export function useContactsController(
     setPermissionStatus('denied');
   }, []);
 
+  const resetPermission = useCallback(() => {
+    saveStoredPermission(false);
+    setContacts([]);
+    setLoadFailed(false);
+    setIsLoading(false);
+    setPermissionStatus('prompt');
+  }, []);
+
   const requestPermissionPrompt = useCallback(() => {
     setPermissionStatus('prompt');
   }, []);
@@ -128,15 +151,63 @@ export function useContactsController(
     [favouritesRepo]
   );
 
+  const addContact = useCallback(
+    async (input: ContactInput): Promise<Contact> => {
+      const created = await contactsRepo.addContact(input);
+      setContacts((prev) => [...prev, created]);
+      return created;
+    },
+    [contactsRepo]
+  );
+
+  const updateContact = useCallback(
+    async (id: string, input: ContactInput): Promise<Contact> => {
+      const updated = await contactsRepo.updateContact(id, input);
+      setContacts((prev) => prev.map((c) => (c.id === id ? updated : c)));
+      return updated;
+    },
+    [contactsRepo]
+  );
+
+  const deleteContact = useCallback(
+    async (id: string): Promise<void> => {
+      await contactsRepo.deleteContact(id);
+      setContacts((prev) => prev.filter((c) => c.id !== id));
+      setFavouriteIds((prev) => {
+        if (!prev.has(id)) return prev;
+        const next = new Set(prev);
+        next.delete(id);
+        favouritesRepo.saveFavouriteIds(next);
+        return next;
+      });
+    },
+    [contactsRepo, favouritesRepo]
+  );
+
+  const restoreSampleContacts = useCallback(async (): Promise<void> => {
+    const restored = await contactsRepo.resetSampleContacts();
+    setContacts(restored);
+  }, [contactsRepo]);
+
   const visibleContacts = useMemo(() => {
     if (permissionStatus !== 'granted' || isLoading || loadFailed) {
       return [];
     }
     const searched = ContactSearch.filter(contacts, query);
-    return showFavouritesOnly
+    const filtered = showFavouritesOnly
       ? searched.filter((contact) => favouriteIds.has(contact.id))
       : searched;
-  }, [contacts, favouriteIds, isLoading, loadFailed, permissionStatus, query, showFavouritesOnly]);
+    return sortContacts(filtered, sortBy, favouriteIds);
+  }, [
+    contacts,
+    favouriteIds,
+    isLoading,
+    loadFailed,
+    permissionStatus,
+    query,
+    showFavouritesOnly,
+    sortBy,
+  ]);
 
   const message: ContactsMessage = useMemo(() => {
     if (permissionStatus === 'denied') return 'PERMISSION_REQUIRED';
@@ -163,6 +234,7 @@ export function useContactsController(
     favouriteIds,
     query,
     showFavouritesOnly,
+    sortBy,
     isLoading,
     message,
     permissionStatus,
@@ -171,10 +243,16 @@ export function useContactsController(
   return {
     uiState,
     setQuery,
+    setSortBy,
     toggleFavouritesFilter,
     toggleFavourite,
+    addContact,
+    updateContact,
+    deleteContact,
+    restoreSampleContacts,
     grantPermission,
     denyPermission,
+    resetPermission,
     requestPermissionPrompt,
     reloadContacts: loadContacts,
   };
