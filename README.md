@@ -2,6 +2,8 @@
 
 A clean, lightweight contact browser ported from Android (Kotlin) to React, TypeScript, Vite, and Tailwind CSS.
 
+**Live app:** [https://simplepermissioncontactlist.ai.studio/](https://simplepermissioncontactlist.ai.studio/)
+
 ## Screenshots
 
 <p align="center">
